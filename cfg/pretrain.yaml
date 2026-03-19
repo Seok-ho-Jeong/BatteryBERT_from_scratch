@@ -1,0 +1,39 @@
+random_state: 21
+device: "0" #'cpu' or '0' or '0,1,2,3'
+num_core : 4
+
+# dataset
+dataset_type : open # open, sdi
+fold_num : 0 # 0, 1, 2, 3, 4
+feature_dim : 7
+test_ratio : 0.20 # 0.20, 0.25
+class_imbalance : False # True면 BCE에 pos_weight를 설정하여 loss계산, False면 기본 BCE 계산 
+car_path : /home/user/Desktop/battery_bert/battery_bert/five_fold_utils
+ev1_normalization : /home/user/Desktop/battery_bert/data/normalizer/normalizer_21_ev1_fold0_epoch_100.pth
+ev2_normalization : /home/user/Desktop/battery_bert/data/normalizer/normalizer_21_ev2_fold0_epoch_100.pth
+ev3_normalization : /home/user/Desktop/battery_bert/data/normalizer/normalizer_21_ev3_fold0_epoch_100.pth
+model_path : ./pretrain_norm_per_brand/fold0/test
+
+# model
+model_config:
+  d_model : 768
+  num_heads : 12
+  num_layers : 12
+  dropout : 0.1
+  max_len : 128
+  pos_weight : 1
+  metadata_num : 1 # 1, 2
+  train_type : pretrain # pretrain, finetune, load_result
+
+# training
+batch_size : 64
+epochs : 100
+warmup_epochs : 5 # 40 : 800 = 5 : 100
+lr : 0.00005 # 0.00015, 0.0003
+min_lr : 0
+cosine_factor : 1.0
+
+# Save setting
+save_dir: ./pretrain_norm_time_step_mask
+name: test
+tsne : False
