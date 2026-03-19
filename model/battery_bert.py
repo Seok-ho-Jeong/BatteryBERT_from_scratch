@@ -203,23 +203,24 @@ class BatteryBERT(nn.Module):
             x = x.float() if x.dtype != torch.float32 else x
             x_input = x
             meta = torch.stack((*meta_info,), dim=1) if self.metadata_num >= 2 else meta_info.unsqueeze(-1)
+            meta = meta.to(dtype=torch.float32, device=x.device).contiguous()
         
         B, _, _ = x_input.shape
         
         # 1) 임베딩 수행
         x_emb = self.embedding(inputs=x_input)
 
-        cls = self.cls_token.expand(B, 1, self.d_model) # (B, 1, 768)
-        input_emb = torch.cat([cls, x_emb], dim=1) # (B, T+1, 768)
+        cls = self.cls_token.repeat(B, 1, 1).contiguous() # (B, 1, 768)
+        input_emb = torch.cat([cls, x_emb], dim=1).contiguous() # (B, T+1, 768)
         
         enc_out = self.backbone(hidden_states=input_emb)
         
         # 2) pretrain or finetune
         if self.train_type == "pretrain":
-            x_recon = self.recon_head(enc_out.last_hidden_state[:,1:,:])
+            x_recon = self.recon_head(enc_out.last_hidden_state[:,1:,:].contiguous())
             loss_input = (x_recon,x,mask)
         else: # finetune, load_result
-            cls_input = torch.cat([enc_out.last_hidden_state[:,0,:], meta], dim=1).to(torch.float32) # CLS 토큰과 메타정보 결합, (B,H+meta_num)
+            cls_input = torch.cat([enc_out.last_hidden_state[:,0,:], meta], dim=1).to(torch.float32).contiguous() # CLS 토큰과 메타정보 결합, (B,H+meta_num)
                 
         # 3) loss 계산
         if loss_input is not None:
@@ -230,7 +231,7 @@ class BatteryBERT(nn.Module):
             }
 
         # original
-        out["emb"] = enc_out.last_hidden_state[:,0,:]
+        out["emb"] = enc_out.last_hidden_state[:,0,:].contiguous()
         
         if self.train_type in ["finetune","load_result"]:
             out["cls_emb"] = cls_input
