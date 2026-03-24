@@ -70,7 +70,7 @@ class Time_series_embedding(nn.Module):
         self.max_position_embeddings=max_position_embeddings
         
         self.feature_proj = MLP(in_dim=self.input_size, hidden=[], out_dim=hidden_size)
-        self.position_embeddings = nn.Embedding(max_position_embeddings, hidden_size)
+        self.position_embeddings = nn.Embedding(max_position_embeddings+1, hidden_size)
     
         self.LayerNorm = nn.LayerNorm(hidden_size, eps=self.layer_norm_eps)
         self.dropout = nn.Dropout(dropout)
@@ -81,16 +81,18 @@ class Time_series_embedding(nn.Module):
 
     def forward(
         self,
-        inputs: Optional[torch.FloatTensor] = None,
-        position_ids: Optional[torch.LongTensor] = None,
+        inputs,
+        cls_token,
     ) -> torch.Tensor:
-        _, seq_length, _ = inputs.shape
+        Batch, seq_length, _ = inputs.shape
 
         inputs_embeds = self.feature_proj(inputs)
 
-        if position_ids is None: # 포지셔널 
-            position_ids = self.position_ids[:, :seq_length] # 문장 길이 만큼 생성
-            
+        position_ids = self.position_ids[:, :seq_length+1] # 문장 길이 만큼 생성
+        
+        cls = cls_token.repeat(Batch, 1, 1).contiguous() # (B, 1, 768)
+        inputs_embeds = torch.cat([cls, inputs_embeds], dim=1).contiguous() # (B, T+1, 768)
+        
         position_embeddings = self.position_embeddings(position_ids) # 포지션 임베딩
         embeddings = inputs_embeds + position_embeddings
         
@@ -208,14 +210,13 @@ class BatteryBERT(nn.Module):
         B, _, _ = x_input.shape
         
         # 1) 임베딩 수행
-        x_emb = self.embedding(inputs=x_input)
-
-        cls = self.cls_token.repeat(B, 1, 1).contiguous() # (B, 1, 768)
-        input_emb = torch.cat([cls, x_emb], dim=1).contiguous() # (B, T+1, 768)
+        x_emb = self.embedding(inputs=x_input,
+                               cls_token=self.cls_token)
         
-        enc_out = self.backbone(hidden_states=input_emb)
+        # 2) backbone
+        enc_out = self.backbone(hidden_states=x_emb)
         
-        # 2) pretrain or finetune
+        # 3) loss 계산
         if self.train_type == "pretrain":
             x_recon = self.recon_head(enc_out.last_hidden_state[:,1:,:].contiguous())
             loss_input = (x_recon,x,mask)
