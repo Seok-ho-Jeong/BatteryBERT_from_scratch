@@ -31,7 +31,8 @@ def load_normalizer(_log, normalization_path, transform_normalizer, dataset):
             raise RuntimeError(
                 f"[ERROR] Failed to load data from {normalization_path}: {e}"
             )
-        _log(f"Normalizer load from : {normalization_path}")
+        if _log is not None:
+            _log(f"Normalizer load from : {normalization_path}")
     else:
         
         try:
@@ -166,7 +167,7 @@ class EVBatteryDataset(Dataset):
         self.all_car_dict_path = all_car_dict_path
         self.all_car_dict = np.load(self.all_car_dict_path, allow_pickle=True).item()
 
-        self.log = logger.info if verbose else (lambda *a, **k: None)
+        self.log = logger.info if logger is not None else None
 
         self.feature_dim = feature_dim
         
@@ -189,8 +190,8 @@ class EVBatteryDataset(Dataset):
         
         self.max_mileage_dict = {}
         self.max_charge_segment_dict = {}
-        
-        self.log(f"{data_type} dataset loading...")
+        if self.log is not None:
+            self.log(f"{data_type} dataset loading...")
         self.length = 128
         
         self.sample_brandnum = [] # EV1 : 1, EV2 : 2, EV3 : 3
@@ -230,7 +231,7 @@ class EVBatteryDataset(Dataset):
                 
                 self.sample_brandnum.append(brandnum)
                 
-                _, meta = torch.load(file, weights_only=False)
+                _, meta = torch.load(file, map_location="cpu", weights_only=False)
                 
                 vehicle_label = 0 if meta["label"] == "00" else 1 # "00" : ok, else : ng
                 brand_snippet_num_dict['ok' if vehicle_label == 0 else 'ng'] += 1
@@ -270,17 +271,19 @@ class EVBatteryDataset(Dataset):
         self.snippet_num_dict["ok"] += brand_snippet_num_dict["ok"]
         self.snippet_num_dict["ng"] += brand_snippet_num_dict["ng"]
         
-        self.log(f"{self.data_type} dataset : BatteryBrand{brandnum}")
-        self.log(f"{self.data_type} dataset : {len(self.brand_keys)} data entries")
-        self.log(f"{self.data_type} ok snippet : {brand_snippet_num_dict['ok']}, ng snippet : {brand_snippet_num_dict['ng']}\n")
+        if self.log is not None:
+            self.log(f"{self.data_type} dataset : BatteryBrand{brandnum}")
+            self.log(f"{self.data_type} dataset : {len(self.brand_keys)} data entries")
+            self.log(f"{self.data_type} ok snippet : {brand_snippet_num_dict['ok']}, ng snippet : {brand_snippet_num_dict['ng']}\n")
         
     def update_posweight(self):
         self.pos_weight = self.snippet_num_dict['ok'] / self.snippet_num_dict['ng']
     
-    def get_total_num_snippets(self):
-        self.log(f"Total {self.data_type} dataset : {len(self.sample_keys)} data entries")
-        self.log(f"{self.data_type} ok snippet : {self.snippet_num_dict['ok']}, ng snippet : {self.snippet_num_dict['ng']}\n")
-    
+    def get_total_num_snippets(self):   
+        if self.log is not None:
+            self.log(f"Total {self.data_type} dataset : {len(self.sample_keys)} data entries")
+            self.log(f"{self.data_type} ok snippet : {self.snippet_num_dict['ok']}, ng snippet : {self.snippet_num_dict['ng']}\n")
+        
     def update_dict(self, car, metadata, type ="mileage"):
         if type == "mileage":
             meta_dict = self.max_mileage_dict
@@ -295,37 +298,6 @@ class EVBatteryDataset(Dataset):
     
     def __len__(self):
         return len(self.sample_vehicle_labels)
-
-    # def mask_features(self, x, mask_ratio=0.15, mask_value = 0.0):
-        
-    #     assert x.dim() == 2, "x format must be [T, F]"
-        
-    #     T, F = x.shape
-    #     N = T*F
-    #     K = max(1, int(mask_ratio*N))
-        
-    #     idx = torch.randperm(N, device=x.device)[:K] # 0부터 N-1까지의 정수들을 중복없이 무작위로 섞고, K개만 선택
-        
-    #     mask_1d = torch.zeros(N, dtype=torch.bool, device=x.device)
-    #     mask_1d[idx] = True
-        
-    #     mask = mask_1d.view(T,F)
-        
-    #     masked_x = x.clone()
-    #     masked_x[mask] = mask_value
-        
-    #     return masked_x, mask
-    
-    # def mask_features(self, x, mask_ratio=0.15, mask_value=0.0):
-    #     assert x.dim() == 2
-    #     mask = (torch.rand_like(x) < mask_ratio)
-    #     if mask.sum() == 0:
-    #         i = torch.randint(0, x.numel(), (1,), device=x.device)
-    #         mask.view(-1)[i] = True
-
-    #     masked_x = x.clone()
-    #     masked_x[mask] = mask_value
-    #     return masked_x, mask
     
     def mask_features(self, x, mask_ratio=0.15, mask_value=0.0):
         """ timestep 단위의 마스킹 """
@@ -347,7 +319,7 @@ class EVBatteryDataset(Dataset):
 
     def __getitem__(self, idx):
         
-        x, _ = torch.load(self.sample_keys[idx], weights_only=False)
+        x, _ = torch.load(self.sample_keys[idx], map_location="cpu", weights_only=False)
         
         x = torch.as_tensor(x[:,:self.feature_dim], dtype=torch.float32) # float32 변환
         
