@@ -76,7 +76,7 @@ class Time_series_embedding(nn.Module):
         self.dropout = nn.Dropout(dropout)
  
         self.register_buffer(
-            "position_ids", torch.arange(self.max_position_embeddings).expand((1, -1)), persistent=False
+            "position_ids", torch.arange(self.max_position_embeddings+1).expand((1, -1)), persistent=False
         )
 
     def forward(
@@ -163,12 +163,12 @@ class BatteryBERT(nn.Module):
         self.backbone = BertModel.from_pretrained("bert-base-uncased", config=config).encoder # bert-base-uncased : 대소문자 구분 X, bert-base-cased : 대소문자 구분 O
 
         # CLS 토큰 정의
-        # tokenizer = BertTokenizer.from_pretrained("bert-base-uncased")
-        # cls_id = tokenizer.cls_token_id
-        # bert_cls = self.encoder.embeddings.word_embeddings.weight[cls_id]
-        # cls_init = bert_cls.detach().clone().view(1,1,-1) # (1,1, self.d_model)
-        # self.cls_token = nn.Parameter(cls_init.to(torch.float32)) # 768
-        self.cls_token = nn.Parameter(torch.randn(1, 1, self.d_model, dtype=torch.float32))
+        tokenizer = BertTokenizer.from_pretrained("bert-base-uncased")
+        cls_id = tokenizer.cls_token_id
+        bert_cls = BertModel.from_pretrained("bert-base-uncased", config=config).embeddings.word_embeddings.weight[cls_id]
+        cls_init = bert_cls.detach().clone().view(1,1,-1) # (1,1, self.d_model)
+        self.cls_token = nn.Parameter(cls_init.to(torch.float32)) # 768
+        # self.cls_token = nn.Parameter(torch.randn(1, 1, self.d_model, dtype=torch.float32))
         # 시계열 회귀 헤드
         self.recon_head = MLP(in_dim=self.d_model, 
                               hidden=[],
