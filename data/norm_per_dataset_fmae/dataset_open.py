@@ -159,6 +159,7 @@ class EVBatteryDataset(Dataset):
                  feature_dim,
                  normalization_path,
                  all_car_dict_path,
+                 data_path,
                  data_type = "train",
                  train_type="finetune",
                  device=None,
@@ -168,6 +169,7 @@ class EVBatteryDataset(Dataset):
         self.all_car_dict_path = all_car_dict_path
         self.all_car_dict = np.load(self.all_car_dict_path, allow_pickle=True).item()
 
+        self.data_path = data_path
         self.log = logger.info if verbose and logger is not None else None
 
         self.feature_dim = feature_dim
@@ -261,7 +263,7 @@ class EVBatteryDataset(Dataset):
                 # fmae
                 self.sample_brandnum.append(brandnum)
                 
-                _, meta = torch.load(os.path.join(f"/home/jungsh1121/Project/FMAE/",file[0]), weights_only=False)
+                _, meta = torch.load(os.path.join(self.data_path,file[0]), weights_only=False)
                 
                 vehicle_label = 0 if meta["label"] == "00" else 1 # "00" : ok, else : ng
                 brand_snippet_num_dict['ok' if vehicle_label == 0 else 'ng'] += 1
@@ -366,7 +368,7 @@ class EVBatteryDataset(Dataset):
         # x, _ = torch.load(self.sample_keys[idx], weights_only=False)
         
         # fmae
-        x, _ = torch.load(os.path.join(f"/home/jungsh1121/Project/FMAE/",self.sample_keys[idx]), weights_only=False)
+        x, _ = torch.load(os.path.join(self.data_path,self.sample_keys[idx]), weights_only=False)
         
         x = torch.as_tensor(x[:,:self.feature_dim], dtype=torch.float32) # float32 변환
         
