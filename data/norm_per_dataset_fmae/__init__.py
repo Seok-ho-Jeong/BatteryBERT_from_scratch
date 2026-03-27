@@ -17,7 +17,7 @@ def build_dataloaders(rank, args, brandnum, load_normalizer = False, world_size 
     fold_num = args.fold_num
     class_imbalance = args.class_imbalance
     batch_size = args.batch_size
-    
+    data_path = args.data_path
     all_car_path = os.path.join(args.car_path, "all_car_dict.npz.npy")
     
     device = args.device
@@ -46,6 +46,7 @@ def build_dataloaders(rank, args, brandnum, load_normalizer = False, world_size 
     train_dataset = EVBatteryDataset(feature_dim=feature_dim,
                                      normalization_path=(ev1_normalization,ev2_normalization,ev3_normalization,ev4_normalization,ev5_normalization,ev6_normalization),
                                      all_car_dict_path=all_car_path,
+                                     data_path=data_path,
                                      data_type="train",
                                      train_type=train_type,
                                      device=device,
@@ -59,6 +60,7 @@ def build_dataloaders(rank, args, brandnum, load_normalizer = False, world_size 
     val_dataset = EVBatteryDataset(feature_dim=feature_dim,
                                    normalization_path=(ev1_normalization,ev2_normalization,ev3_normalization,ev4_normalization,ev5_normalization,ev6_normalization),
                                    all_car_dict_path=all_car_path,
+                                   data_path=data_path,
                                    data_type="val",
                                    train_type=train_type,
                                    device=device,
@@ -68,6 +70,7 @@ def build_dataloaders(rank, args, brandnum, load_normalizer = False, world_size 
     test_dataset = EVBatteryDataset(feature_dim=feature_dim,
                                     normalization_path=(ev1_normalization,ev2_normalization,ev3_normalization,ev4_normalization,ev5_normalization,ev6_normalization),
                                     all_car_dict_path=all_car_path,
+                                    data_path=data_path,
                                     data_type="test",
                                     train_type=train_type,
                                     device=device,
