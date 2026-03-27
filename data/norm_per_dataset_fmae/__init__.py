@@ -7,7 +7,7 @@ from torch.utils.data import DataLoader
 
 from data.norm_per_dataset.dataset_open import EVBatteryDataset 
 
-def build_dataloaders(rank, args, brandnum, load_normalizer = False, world_size = None, verbose: bool = True,):
+def build_dataloaders(args, brandnum, verbose: bool = True,):
     num_core = args.num_core
     random_state = args.random_state
     logger = args.logger
@@ -17,12 +17,14 @@ def build_dataloaders(rank, args, brandnum, load_normalizer = False, world_size 
     fold_num = args.fold_num
     class_imbalance = args.class_imbalance
     batch_size = args.batch_size
+    
     data_path = args.data_path
+    
     all_car_path = os.path.join(args.car_path, "all_car_dict.npz.npy")
     
     device = args.device
     
-    # dyad
+   # dyad
     # ev1_normalization = args.ev1_normalization
     # ev2_normalization = args.ev2_normalization
     # ev3_normalization = args.ev3_normalization
@@ -36,7 +38,9 @@ def build_dataloaders(rank, args, brandnum, load_normalizer = False, world_size 
     ev6_normalization = args.ev6_normalization
     
     # --- 로깅 토글 러퍼 ---
-    _log = logger.info if verbose and logger is not None else None
+    _log = logger.info if verbose else (lambda *a, **k: None)
+
+    _log("Total dataset loading...")
     
     # 전체 차량 번호 load
     ok_ng_car_dicts = {'train' : {'ok' : 0, 'ng' : 0},
@@ -52,10 +56,10 @@ def build_dataloaders(rank, args, brandnum, load_normalizer = False, world_size 
                                      device=device,
                                      logger=logger)
     
+
     if class_imbalance:
         args.model_config['pos_weight'] = train_dataset.pos_weight
-        if _log is not None:
-            _log(f"Train Class Imbalance : {class_imbalance}, Train pos_weight : {args.model_config['pos_weight']}")
+        _log(f"Train Class Imbalance : {class_imbalance}, Train pos_weight : {args.model_config['pos_weight']}")
     
     val_dataset = EVBatteryDataset(feature_dim=feature_dim,
                                    normalization_path=(ev1_normalization,ev2_normalization,ev3_normalization,ev4_normalization,ev5_normalization,ev6_normalization),
@@ -75,6 +79,7 @@ def build_dataloaders(rank, args, brandnum, load_normalizer = False, world_size 
                                     train_type=train_type,
                                     device=device,
                                     logger=logger)
+    
     # dyad
     # if brandnum == -1:
     #     brand_list = [1,2,3]
@@ -87,12 +92,8 @@ def build_dataloaders(rank, args, brandnum, load_normalizer = False, world_size 
     else:
         brand_list = [brandnum]
     
-    
-    
+    rng = random.Random(random_state)
     for i in brand_list:  
-        if _log is not None:
-            _log(f"BatteryBrand{i} loading...")
-        rng = random.Random(random_state)
         
         brand_car_path = os.path.join(args.car_path, f"ind_odd_dict{i}.npz.npy")
         ind_ood_car_dict = np.load(brand_car_path, allow_pickle=True).item()
@@ -132,69 +133,61 @@ def build_dataloaders(rank, args, brandnum, load_normalizer = False, world_size 
         ok_ng_car_dicts['test']['ok'] += len(test_ok)
         ok_ng_car_dicts['test']['ng'] += len(test_ng)
 
-        if _log is not None:
-            _log(f"BatteryBrand{i} load")
-            _log(f"Train Ok Car : {len(train_ok)}, Ng Car : {len(train_ng)}")
-            _log(f"Val Ok Car : {len(val_ok)}, Ng Car : {len(val_ng)}")
-            _log(f"Test Ok Car : {len(test_ok)}, Ng Car : {len(test_ng)}\n")
-            
-    if _log is not None:
-        
-        train_dataset.get_total_num_snippets()
-        val_dataset.get_total_num_snippets()
-        test_dataset.get_total_num_snippets()
-        
-        _log(f"Metadata Number : {metadata_num}\n") # 1 : mileage, 2 : mileage, charge_segment
+        _log(f"BatteryBrand{i} load")
+        _log(f"Train Ok Car : {len(train_ok)}, Ng Car : {len(train_ng)}")
+        _log(f"Val Ok Car : {len(val_ok)}, Ng Car : {len(val_ng)}")
+        _log(f"Test Ok Car : {len(test_ok)}, Ng Car : {len(test_ng)}\n")
+
+    train_dataset.get_total_num_snippets()
+    val_dataset.get_total_num_snippets()
+    test_dataset.get_total_num_snippets()
     
+    _log(f"Metadata Number : {metadata_num}\n") # 1 : mileage, 2 : mileage, charge_segment
+
     # data loader
     drop_last = False
 
-    if load_normalizer:
-        return None, None, None, None, None, None
-    
-    train_sampler = torch.utils.data.distributed.DistributedSampler(
-                        train_dataset,
-                        num_replicas=world_size,
-                        rank=rank,
-                        shuffle=True,
-                    )
+    shuffle = True
+    if shuffle:
+        g = torch.Generator()
+        g.manual_seed(random_state)
+    else:
+        g = None
+        
     train_loader = DataLoader(
         train_dataset,
         batch_size=batch_size,
-        sampler=train_sampler,
+        shuffle=False,
         num_workers=num_core,
         pin_memory=True,
+        generator=None,
         drop_last=drop_last,
     )
     
-    val_sampler = None
-    test_sampler = None
+    val_loader = DataLoader(
+        val_dataset,
+        batch_size=batch_size,
+        shuffle=False,
+        num_workers=num_core,
+        pin_memory=True,
+        generator=None,
+        drop_last=drop_last,
+    )
     
-    val_loader = None
-    test_loader = None
+    test_loader = DataLoader(
+        test_dataset,
+        batch_size=batch_size,
+        shuffle=False,
+        num_workers=num_core,
+        pin_memory=True,
+        generator=None,
+        drop_last=drop_last,
+    )
     
-    if rank == 0:
-        val_loader = DataLoader(
-            val_dataset,
-            batch_size=batch_size,
-            num_workers=num_core,
-            pin_memory=True,
-            drop_last=drop_last,
-            )
-        
-        test_loader = DataLoader(
-            test_dataset,
-            batch_size=batch_size,
-            num_workers=num_core,
-            pin_memory=True,
-            drop_last=drop_last,
-        )
-
-    if _log is not None:
-        _log(
-            f"Dataloader - shuffle : {False}, drop last : {drop_last}, variable_length : {False}"
-        )
+    _log(
+        f"Dataloader - shuffle : {shuffle} (Train only), drop last : {drop_last}, variable_length : {False}"
+    )
 
     
-    return train_loader, val_loader, test_loader, train_sampler, val_sampler, test_sampler
+    return train_loader, val_loader, test_loader
  
