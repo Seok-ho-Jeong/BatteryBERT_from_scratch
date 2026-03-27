@@ -292,7 +292,7 @@ class EVBatteryDataset(Dataset):
                 # self.brand_keys.append(file)
                 
                 # fmae
-                self.brand_keys.append(os.path.join(f"/home/jungsh1121/Project/FMAE/",file[0]))
+                self.brand_keys.append(os.path.join(self.data_path,file[0]))
                 
                 self.brand_vehicle_labels.append(vehicle_label)
                 self.brand_cycle_numbers.append(charge_segment)
