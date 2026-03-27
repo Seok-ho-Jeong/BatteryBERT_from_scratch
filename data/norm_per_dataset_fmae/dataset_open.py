@@ -264,8 +264,12 @@ class EVBatteryDataset(Dataset):
                 self.sample_brandnum.append(brandnum)
                 
                 _, meta = torch.load(os.path.join(self.data_path,file[0]), weights_only=False)
+
+                # dyad
+                # vehicle_label = 0 if meta["label"] == "00" else 1 # "00" : ok, else : ng
+                # fmae
+                vehicle_label = int(meta["label"]) 
                 
-                vehicle_label = 0 if meta["label"] == "00" else 1 # "00" : ok, else : ng
                 brand_snippet_num_dict['ok' if vehicle_label == 0 else 'ng'] += 1
                 
                 
