@@ -24,18 +24,18 @@ def build_dataloaders(args, brandnum, verbose: bool = True,):
     
     device = args.device
     
-   # dyad
-    # ev1_normalization = args.ev1_normalization
-    # ev2_normalization = args.ev2_normalization
-    # ev3_normalization = args.ev3_normalization
-    
-    # fmae
+    # dyad
     ev1_normalization = args.ev1_normalization
     ev2_normalization = args.ev2_normalization
     ev3_normalization = args.ev3_normalization
-    ev4_normalization = args.ev4_normalization
-    ev5_normalization = args.ev5_normalization
-    ev6_normalization = args.ev6_normalization
+    
+    # fmae
+    # ev1_normalization = args.ev1_normalization
+    # ev2_normalization = args.ev2_normalization
+    # ev3_normalization = args.ev3_normalization
+    # ev4_normalization = args.ev4_normalization
+    # ev5_normalization = args.ev5_normalization
+    # ev6_normalization = args.ev6_normalization
     
     # --- 로깅 토글 러퍼 ---
     _log = logger.info if verbose else (lambda *a, **k: None)
@@ -81,16 +81,16 @@ def build_dataloaders(args, brandnum, verbose: bool = True,):
                                     logger=logger)
     
     # dyad
-    # if brandnum == -1:
-    #     brand_list = [1,2,3]
-    # else:
-    #     brand_list = [brandnum]
-    
-    # fmae
     if brandnum == -1:
-        brand_list = [1,2,3,4,5,6]
+        brand_list = [1,2,3]
     else:
         brand_list = [brandnum]
+    
+    # fmae
+    # if brandnum == -1:
+    #     brand_list = [1,2,3,4,5,6]
+    # else:
+    #     brand_list = [brandnum]
     
     rng = random.Random(random_state)
     for i in brand_list:  
