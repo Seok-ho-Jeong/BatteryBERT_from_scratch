@@ -200,39 +200,39 @@ class EVBatteryDataset(Dataset):
         self.sample_brandnum = [] # EV1 : 1, EV2 : 2, EV3 : 3
         
         # dyad
-        # self.normalize_path = {"ev1" : normalization_path[0],
-        #                        "ev2" : normalization_path[1],
-        #                        "ev3" : normalization_path[2],}
-        
-        # self.normalizer = {"ev1" : None,
-        #                    "ev2" : None,
-        #                    "ev3" : None,}
-        
-        # self.brand_num_snippets = {"ev1" : 0,
-        #                             "ev2" : 0,
-        #                             "ev3" : 0,}
-        
-        # fmae
         self.normalize_path = {"ev1" : normalization_path[0],
                                "ev2" : normalization_path[1],
-                               "ev3" : normalization_path[2],
-                               "ev4" : normalization_path[3],
-                               "ev5" : normalization_path[4],
-                               "ev6" : normalization_path[5],}
+                               "ev3" : normalization_path[2],}
         
         self.normalizer = {"ev1" : None,
                            "ev2" : None,
-                           "ev3" : None,
-                           "ev4" : None,
-                           "ev5" : None,
-                           "ev6" : None,}
+                           "ev3" : None,}
         
         self.brand_num_snippets = {"ev1" : 0,
                                     "ev2" : 0,
-                                    "ev3" : 0,
-                                    "ev4" : 0,
-                                    "ev5" : 0,
-                                    "ev6" : 0,}
+                                    "ev3" : 0,}
+        
+        # fmae
+        # self.normalize_path = {"ev1" : normalization_path[0],
+        #                        "ev2" : normalization_path[1],
+        #                        "ev3" : normalization_path[2],
+        #                        "ev4" : normalization_path[3],
+        #                        "ev5" : normalization_path[4],
+        #                        "ev6" : normalization_path[5],}
+        
+        # self.normalizer = {"ev1" : None,
+        #                    "ev2" : None,
+        #                    "ev3" : None,
+        #                    "ev4" : None,
+        #                    "ev5" : None,
+        #                    "ev6" : None,}
+        
+        # self.brand_num_snippets = {"ev1" : 0,
+        #                             "ev2" : 0,
+        #                             "ev3" : 0,
+        #                             "ev4" : 0,
+        #                             "ev5" : 0,
+        #                             "ev6" : 0,}
         
                     
     def load_batterybrand(self, car_list, brandnum):
@@ -274,13 +274,13 @@ class EVBatteryDataset(Dataset):
                 
                 
                 # fmae
-                if meta["charge_segment"] == "last":
-                    charge_segment = 1e3 # 임시, 어차피 pretrain때는 사용하지 않기 때문
-                else:
-                    charge_segment = int(meta["charge_segment"])
+                # if meta["charge_segment"] == "last":
+                #     charge_segment = 1e3 # 임시, 어차피 pretrain때는 사용하지 않기 때문
+                # else:
+                #     charge_segment = int(meta["charge_segment"])
                 
                 # dyad
-                # charge_segment = int(meta["charge_segment"]) 
+                charge_segment = int(meta["charge_segment"]) 
                     
                 mileage = float(meta["mileage"])
                 vehicle_ids = int(meta["car"])
@@ -369,10 +369,10 @@ class EVBatteryDataset(Dataset):
     def __getitem__(self, idx):
         
         # dyad
-        # x, _ = torch.load(self.sample_keys[idx], weights_only=False)
+        x, _ = torch.load(self.sample_keys[idx], weights_only=False)
         
         # fmae
-        x, _ = torch.load(os.path.join(self.data_path,self.sample_keys[idx]), weights_only=False)
+        # x, _ = torch.load(os.path.join(self.data_path,self.sample_keys[idx]), weights_only=False)
         
         x = torch.as_tensor(x[:,:self.feature_dim], dtype=torch.float32) # float32 변환
         
